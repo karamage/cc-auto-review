@@ -15,6 +15,7 @@ import {
   type Severity,
 } from "../../shared/types.ts";
 import { ApiError, browserClient, fetchPRs } from "../api.ts";
+import { openExternal } from "../desktop.ts";
 import { candidateCount } from "../state/learnings.ts";
 import {
   ActivityHeatmap,
@@ -66,7 +67,7 @@ function countBySeverity(session: ReviewSession): Record<Severity, number> {
 }
 
 /**
- * 一覧の行の間を j / k（または上下の矢印）で移動する。
+ * 一覧の行の間を j / k（または上下の矢印）で移動し、o で選んでいる行の PR を GitHub で開く。
  * 入力欄や言語の切り替えを操作している間は、文字の入力として扱うので奪わない
  */
 function useRowKeys(): void {
@@ -75,6 +76,15 @@ function useRowKeys(): void {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "o") {
+        const link = target
+          ?.closest(".register-item")
+          ?.querySelector<HTMLAnchorElement>(".register-github");
+        if (link == null) return;
+        e.preventDefault();
+        openExternal(browserClient.post, link.href);
+        return;
+      }
       const step =
         e.key === "j" || e.key === "ArrowDown" ? 1 : e.key === "k" || e.key === "ArrowUp" ? -1 : 0;
       if (step === 0) return;
@@ -334,36 +344,59 @@ function PRRow({
   onSelect: (pr: PRRef) => void;
 }) {
   const session = saved[sessionKey(pr)];
+  // 行そのものがボタンで中にリンクを置けないので、行に重ねて置く
   return (
-    <button
-      type="button"
-      className="register-row"
-      data-state={session?.phase === "running" ? "running" : undefined}
-      style={{ "--i": index } as CSSProperties}
-      onClick={() => onSelect({ repo: pr.repo, number: pr.number })}
-    >
-      <span className="register-number">{pr.number}</span>
-      <span className="register-title">
-        <strong>{pr.title.trim()}</strong>
-        <span className="register-meta">
-          <span className="register-author">
-            <Avatar login={pr.author} />
-            {pr.author}
+    <div className="register-item">
+      <button
+        type="button"
+        className="register-row"
+        data-state={session?.phase === "running" ? "running" : undefined}
+        style={{ "--i": index } as CSSProperties}
+        onClick={() => onSelect({ repo: pr.repo, number: pr.number })}
+      >
+        <span className="register-number">{pr.number}</span>
+        <span className="register-title">
+          <strong>{pr.title.trim()}</strong>
+          <span className="register-meta">
+            <span className="register-author">
+              <Avatar login={pr.author} />
+              {pr.author}
+            </span>
+            {showRepo ? <span>{pr.repo}</span> : null}
+            <code className="register-branch" title={`${pr.baseRefName} ← ${pr.headRefName}`}>
+              {pr.headRefName}
+            </code>
+            <time dateTime={pr.updatedAt}>{t().updated(formatRelative(pr.updatedAt))}</time>
           </span>
-          {showRepo ? <span>{pr.repo}</span> : null}
-          <code className="register-branch" title={`${pr.baseRefName} ← ${pr.headRefName}`}>
-            {pr.headRefName}
-          </code>
-          <time dateTime={pr.updatedAt}>{t().updated(formatRelative(pr.updatedAt))}</time>
         </span>
-      </span>
-      <Dimension pr={pr} maxSize={maxSize} />
-      <span className="register-status">
-        <ReviewMarks session={session} headSha={pr.headSha} />
-        <PostedStamp session={session} />
-        <AutopilotStamp session={session} enabled={autopilot} />
-      </span>
-    </button>
+        <Dimension pr={pr} maxSize={maxSize} />
+        <span className="register-status">
+          <ReviewMarks session={session} headSha={pr.headSha} />
+          <PostedStamp session={session} />
+          <AutopilotStamp session={session} enabled={autopilot} />
+        </span>
+      </button>
+      <a
+        className="register-github"
+        href={pr.url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={t().list.openOnGitHub(pr.number)}
+        title={t().list.openOnGitHub(pr.number)}
+      >
+        GitHub
+        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+          <path
+            d="M4.5 2.5h5v5M9.5 2.5 3 9"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </a>
+    </div>
   );
 }
 
@@ -405,6 +438,8 @@ function QueueHead({ count, children }: { count: number | null; children?: React
             <span>{text.keysMove}</span>
             <kbd>Enter</kbd>
             <span>{text.keysOpen}</span>
+            <kbd>o</kbd>
+            <span>{text.keysGitHub}</span>
           </p>
         </>
       )}

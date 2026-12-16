@@ -284,6 +284,8 @@ const ja = {
     tallyPosted: "投稿済み",
     keysMove: "移動",
     keysOpen: "開く",
+    keysGitHub: "GitHub",
+    openOnGitHub: (number: number) => `#${number} を GitHub で開く`,
     postedHeading: "投稿済み",
     postedNote:
       "レビューを投稿すると依頼が外れて上の一覧から消えるため、ここに残しています。見守っている PR は、作成者の修正か返信があれば AI レビューをやり直します。不要になったら PR を開いて「結果を消去」で外せます。",
@@ -921,6 +923,8 @@ const en: Messages = {
     tallyPosted: "Posted",
     keysMove: "move",
     keysOpen: "open",
+    keysGitHub: "GitHub",
+    openOnGitHub: (number: number) => `Open #${number} on GitHub`,
     postedHeading: "Posted",
     postedNote:
       "Posting a review removes the request, so the PR drops off the list above and is kept here instead. Watched PRs get a new AI review when the author pushes a fix or replies. Open a PR and choose “Clear result” to remove it.",
